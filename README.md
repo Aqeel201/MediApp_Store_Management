@@ -1,3 +1,5 @@
+> **📦 This project now lives in one repository: [Aqeel201/MediApp-Full-Stack](https://github.com/Aqeel201/MediApp-Full-Stack)** (backend + admin panel, mobile app and website, with the Android APK and demo videos). This repo is kept for history.
+
 # MediApp – Store Management (Backend API + Admin Panel)
 
 ![MediApp](docs/mediapp-banner.png)
