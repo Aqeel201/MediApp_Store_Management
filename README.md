@@ -60,12 +60,13 @@ Requirements: Node.js 18+ and a MongoDB database (local MongoDB or MongoDB Atlas
 git clone https://github.com/Aqeel201/MediApp_Store_Management.git
 cd MediApp_Store_Management
 npm install
+cp .env.example .env   # then fill in your values
 npm start          # node server.js
 ```
 
 - Server runs on **http://localhost:2000**
 - Admin login page: **http://localhost:2000/login.html**
-- On start-up the server creates/updates a default admin user (see `server.js`). Change that password before any real use.
+- On first start the server creates the admin account from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`.
 
 ### Configuration
 
@@ -75,9 +76,10 @@ Configuration names used by the project (never commit real values):
 |---|---|
 | `MONGODB_URI` | MongoDB connection string |
 | `SECRET_KEY` | JWT signing secret |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary image hosting (optional) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Admin account created on first start |
+| `PORT` | HTTP port (default 2000) |
 
-> Note: in the current code the MongoDB connection string (`uri`) and the JWT secret (`SECRET_KEY`) are set at the top of `server.js`. Before deploying, move them to environment variables (for example `process.env.MONGODB_URI` and `process.env.SECRET_KEY`), keep `.env` out of Git, and use your own database.
+> Configuration lives in environment variables: copy `.env.example` to `.env` and set `MONGODB_URI`, `SECRET_KEY` and `ADMIN_PASSWORD` (the admin account is created on first start). `.env`, uploads, logs and backups are ignored by Git.
 
 ## Project structure
 

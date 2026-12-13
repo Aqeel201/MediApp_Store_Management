@@ -13,8 +13,15 @@ const { Server } = require('socket.io');
 
 // Initialize Express app
 const app = express();
-const PORT = 2000;
-const SECRET_KEY = 'REMOVED_SECRET_KEY'; // Replace with a strong secret in production
+require('dotenv').config();
+
+const PORT = process.env.PORT || 2000;
+// JWT signing secret: must come from the environment in production.
+const SECRET_KEY = process.env.SECRET_KEY || (() => {
+  const generated = require('crypto').randomBytes(32).toString('hex');
+  console.warn('WARNING: SECRET_KEY is not set. Using a random secret for this run (all tokens are invalidated on restart). Set SECRET_KEY in .env.');
+  return generated;
+})();
 
 // Create HTTP server and Socket.IO instance
 const server = http.createServer(app);
@@ -60,7 +67,8 @@ const upload2 = multer({ storage: storage2 });
 
 
 
-const uri = "process.env.MONGODB_URI_REMOVED";
+const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/mediApp';
+if (!process.env.MONGODB_URI) console.warn('WARNING: MONGODB_URI is not set. Falling back to local MongoDB at mongodb://127.0.0.1:27017/mediApp');
 
 async function connectDB() {
   try {
@@ -74,17 +82,8 @@ async function connectDB() {
       socketTimeoutMS: 45000,  // 45 seconds
     });
 
-    // Wait for the connection to be established
-    await new Promise((resolve, reject) => {
-      mongoose.connection.once('open', () => {
-        console.log("Successfully connected to MongoDB via Mongoose!");
-        resolve();
-      });
-      mongoose.connection.on('error', (err) => {
-        console.error("MongoDB connection error:", err);
-        reject(err);
-      });
-    });
+    // mongoose.connect() resolves once the connection is open.
+    console.log("Successfully connected to MongoDB via Mongoose!");
 
     // Optional: Ping to verify connectivity
     try {
@@ -2280,34 +2279,40 @@ server.listen(PORT, '0.0.0.0', async () => {
   // Admin user setup
   // Admin user setup
 try {
-  const adminEmail1 = 'admin@mediapp.com';
-  const defaultPassword1 = 'REMOVED_ADMIN_PASSWORD';
-  const hashedPassword1 = bcrypt.hashSync(defaultPassword1, 10);
-  console.log('Attempting to set up admin user:', adminEmail1);
+  // Admin seed: email/password come from ADMIN_EMAIL / ADMIN_PASSWORD.
+  // The password is only set when the admin account is first created, or when
+  // ADMIN_RESET_PASSWORD=true is set explicitly. It is never reset on every start.
+  const adminEmail1 = process.env.ADMIN_EMAIL || 'admin@mediapp.com';
+  const adminPassword1 = process.env.ADMIN_PASSWORD;
+  console.log('Checking admin user:', adminEmail1);
 
   let adminUser1 = await User.findOne({ email: adminEmail1 });
   if (adminUser1) {
-    console.log('Existing admin user found:', adminUser1.email);
-    adminUser1.password = hashedPassword1;
-    adminUser1.role = 'admin';
-    adminUser1.firstName = adminUser1.firstName || 'Admin';
-    adminUser1.lastName = adminUser1.lastName || 'User';
-    adminUser1.createdAt = adminUser1.createdAt || new Date().toISOString();
-    await adminUser1.save();
-    console.log('Admin user updated successfully (MediApp default).');
-  } else {
-    console.log('No existing admin user found. Creating new admin user.');
+    if (adminUser1.role !== 'admin') {
+      adminUser1.role = 'admin';
+      await adminUser1.save();
+    }
+    if (adminPassword1 && process.env.ADMIN_RESET_PASSWORD === 'true') {
+      adminUser1.password = bcrypt.hashSync(adminPassword1, 10);
+      await adminUser1.save();
+      console.log('Admin password reset from ADMIN_PASSWORD (ADMIN_RESET_PASSWORD=true).');
+    } else {
+      console.log('Existing admin user found:', adminUser1.email);
+    }
+  } else if (adminPassword1) {
     adminUser1 = new User({
       id: uuidv4(),
       firstName: 'Admin',
       lastName: 'User',
       email: adminEmail1,
-      password: hashedPassword1,
+      password: bcrypt.hashSync(adminPassword1, 10),
       role: 'admin',
       createdAt: new Date().toISOString(),
     });
     await adminUser1.save();
-    console.log('New admin user created successfully (MediApp default):', adminUser1.email);
+    console.log('New admin user created from ADMIN_EMAIL / ADMIN_PASSWORD:', adminUser1.email);
+  } else {
+    console.warn('No admin user exists and ADMIN_PASSWORD is not set, so no admin was created. Set ADMIN_PASSWORD in .env and restart.');
   }
 
   const adminEmail2 = 'admin@example.com';
